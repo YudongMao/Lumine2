@@ -92,14 +92,15 @@ class PackageTests(unittest.TestCase):
     def test_check_server_config_logs_optional_sampling_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             for reasoning, expected_keys, omitted_keys in (
-                (True, ("reasoning_temperature", "reasoning_top_p", "action_temperature", "action_top_p"), ()),
-                (False, ("action_temperature", "action_top_p"), ("reasoning_temperature", "reasoning_top_p")),
+                (True, ("force_thinking_first_step", "reasoning_temperature", "reasoning_top_p", "action_temperature", "action_top_p"), ()),
+                (False, ("action_temperature", "action_top_p"), ("force_thinking_first_step", "reasoning_temperature", "reasoning_top_p")),
             ):
                 log_path = Path(directory) / f"run_{reasoning}.jsonl"
                 mc = client.ModelClient("http://127.0.0.1:8000/v1/chat/completions", "Lumine2")
                 health = {
                     "reasoning": reasoning,
-                    "force_thinking_steps": 120 if reasoning else -1,
+                    "force_thinking_steps": 40 if reasoning else -1,
+                    "force_thinking_first_step": reasoning,
                     "action_window_frames": 120 if reasoning else 135,
                     "reasoning_history_rounds": 15,
                     "max_len": 131072,

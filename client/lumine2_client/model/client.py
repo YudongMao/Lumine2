@@ -138,6 +138,11 @@ class ModelClient:
             rounds = config["reasoning_history_rounds"]
             if type(rounds) is not int or rounds < 0:
                 raise RuntimeError("Server /health must expose reasoning_history_rounds >= 0")
+            if "force_thinking_first_step" in health:
+                first_step = health["force_thinking_first_step"]
+                if type(first_step) is not bool:
+                    raise RuntimeError("Server /health must expose boolean force_thinking_first_step")
+                config["force_thinking_first_step"] = first_step
         sampling_keys = ["action_temperature", "action_top_p"]
         if reasoning:
             sampling_keys = ["reasoning_temperature", "reasoning_top_p", *sampling_keys]

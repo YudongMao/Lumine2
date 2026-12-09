@@ -34,7 +34,8 @@
     },
     "strinova_cn": {
       "instruction": "观察当前画面，按游戏中显示的目标行动。",
-      "handoff_release_keys": ["W", "A", "S", "D"]
+      "handoff_release_keys": ["W", "A", "S", "D"],
+      "process_name": "Calabiyau.exe"
     }
   }
 }
