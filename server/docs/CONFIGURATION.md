@@ -151,8 +151,14 @@ Action-frame windows, retained thoughts and cache maintenance. Frame counts here
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">int</td>
-      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">120</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">40</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">Reasoning mode: force a thought on turn N when the preceding N-1 turns had none (default of --force-thinking-steps; matching ACTION_<wbr>WINDOW_<wbr>FRAMES gives pure sawtooth reset without sliding); &lt;= 0 disables.</td>
+    </tr>
+    <tr>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>FIRST_<wbr>STEP</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">bool</td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">1</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">Reasoning mode: force a thought on the first turn of each session (episode_<wbr>turns == 0); default of --force-thinking-first-step.</td>
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">ASYNC_<wbr>CONTEXT_<wbr>COMPACT</code></td>
@@ -200,7 +206,7 @@ Action-frame windows, retained thoughts and cache maintenance. Frame counts here
 
 ## C. Sampling
 
-Target-model temperature and top-p settings for thoughts and actions. You can try adjusting them yourself for better results in a particular game. Draft proposal temperatures are listed under [MTP](#mtp).
+Target-model temperature and top-p settings for thoughts and actions. Draft proposal temperatures are listed under [MTP](#mtp).
 
 ### Common Settings
 
@@ -776,8 +782,13 @@ bash start.sh --port 8002 --idle-reset-secs 3600
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--force-thinking-steps N</code></td>
-      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS (120)</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS (40)</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">Force a thought on turn N when the preceding N-1 turns had none. A thought or session reset restarts the count; 1 forces every turn, &lt;= 0 disables. Reasoning mode only.</td>
+    </tr>
+    <tr>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--force-thinking-first-step /<wbr> --no-force-thinking-first-step</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>FIRST_<wbr>STEP (on)</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">Force a thought on turn 1 of each session (episode_<wbr>turns == 0). Reasoning mode only.</td>
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--host</code></td>

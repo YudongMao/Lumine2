@@ -73,11 +73,15 @@ SETTINGS: tuple[Setting, ...] = (
     _s("REASONING_HISTORY_ROUNDS", "int", "15", CONTEXT,
        "Thought rounds kept in the reasoning prefix (default of --reasoning-history-rounds).",
        "推理前缀中保留的思考轮数，对应 --reasoning-history-rounds 的默认值。"),
-    _s("FORCE_THINKING_STEPS", "int", "120", CONTEXT,
+    _s("FORCE_THINKING_STEPS", "int", "40", CONTEXT,
        "Reasoning mode: force a thought on turn N when the preceding N-1 turns had none "
        "(default of --force-thinking-steps; matching ACTION_WINDOW_FRAMES gives pure sawtooth "
        "reset without sliding); <= 0 disables.",
        "推理模式下，若前 N-1 轮均未思考，则在第 N 轮强制思考。对应 --force-thinking-steps 的默认值；与 ACTION_WINDOW_FRAMES 相等时，动作窗口按锯齿式增长并重置，无需滑动。小于等于 0 时禁用。"),
+    _s("FORCE_THINKING_FIRST_STEP", "bool", "1", CONTEXT,
+       "Reasoning mode: force a thought on the first turn of each session (episode_turns == 0); "
+       "default of --force-thinking-first-step.",
+       "推理模式下，在每个会话的第 1 帧（episode_turns == 0）强制思考。对应 --force-thinking-first-step 的默认值。"),
     _s("ASYNC_CONTEXT_COMPACT", "bool", "1", CONTEXT,
        "Reasoning mode: run compaction, action-window sliding and MTP trimming after the "
        "response is sent.",
@@ -389,9 +393,12 @@ _DOC_CLI_FLAGS = (
     ("--reasoning-history-rounds N", "REASONING_HISTORY_ROUNDS (15)",
      "Thought rounds kept in the protected prefix; 0 keeps none. Reasoning mode only.",
      "受保护前缀中保留的思考轮数；0 表示不保留。仅用于思考模式。"),
-    ("--force-thinking-steps N", "FORCE_THINKING_STEPS (120)",
+    ("--force-thinking-steps N", "FORCE_THINKING_STEPS (40)",
      "Force a thought on turn N when the preceding N-1 turns had none. A thought or session reset restarts the count; 1 forces every turn, <= 0 disables. Reasoning mode only.",
      "前 N-1 轮均未思考时，在第 N 轮强制思考。思考或会话重置后重新计数；1 表示每轮强制思考，<= 0 表示禁用。仅用于思考模式。"),
+    ("--force-thinking-first-step / --no-force-thinking-first-step", "FORCE_THINKING_FIRST_STEP (on)",
+     "Force a thought on turn 1 of each session (episode_turns == 0). Reasoning mode only.",
+     "在每个会话的第 1 帧（episode_turns == 0）强制思考。仅用于思考模式。"),
     ("--host", "0.0.0.0", "Listen address.", "监听地址。"),
     ("--port", "8000", "Listen port.", "监听端口。"),
     ("--log-file PATH", "server.jsonl",

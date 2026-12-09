@@ -1,0 +1,4 @@
+# Same AMD64/CPython 3.13 wheels and hashes as https://download.pytorch.org/whl/cu130/.
+torch @ https://mirror.nju.edu.cn/pytorch/whl/cu130/torch-2.12.0%2Bcu130-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=fe5fefb784a370d1ba4959de6e87bcd3b35441040a99bffe32f5cd03bbc834c0
+torchvision @ https://mirror.nju.edu.cn/pytorch/whl/cu130/torchvision-0.27.0%2Bcu130-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=afa4128f37066b83af9d426841a53147dd3c208efea893c93dc3eb6fa2af2287
+triton @ https://mirror.nju.edu.cn/pytorch/whl/triton-3.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=d01038281f37633f06142f1d4dacc487ea4d451b02eb33edfde758d136628ba2

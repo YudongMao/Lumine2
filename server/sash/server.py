@@ -295,6 +295,7 @@ _idle_secs      = 10.0     # overwritten by --idle-reset-secs at startup
 _kv_window      = 32768    # overwritten by --kv-window at startup
 _stateless      = False    # overwritten by --stateless at startup; reset before every request
 _force_thinking_steps = -1 # <= 0 disables periodic forced thinking
+_force_thinking_first_step = False  # True forces <|thought_start|> on turn 1 of each session
 _request_slot_lock = threading.Lock()  # non-blocking 409 guard for active HTTP requests/SSE streams
 _inference_lock = threading.RLock()  # one GPU operation at a time (active turn or background compaction)
 _tp2_health_cache: dict | None = None
@@ -1318,7 +1319,9 @@ def _sample_first_token(logits: torch.Tensor, force_thinking: bool = False, acti
 
 
 def _should_force_thinking() -> bool:
-    """Force turn N when the preceding N-1 turns did not start thinking."""
+    """Force turn 1 when configured, and turn N when the preceding N-1 turns did not start thinking."""
+    if _force_thinking_first_step and getattr(_state, "episode_turns", 0) == 0:
+        return True
     return (
         _force_thinking_steps > 0
         and _state.steps_since_thinking >= _force_thinking_steps - 1
@@ -2415,6 +2418,7 @@ async def health():
             "episode_turns": _state.episode_turns,
             "steps_since_thinking": _state.steps_since_thinking,
             "force_thinking_steps": _force_thinking_steps,
+            "force_thinking_first_step": _force_thinking_first_step,
             "reasoning": _reasoning,
             "reasoning_history_rounds": _reasoning_history_rounds,
             "action_window_frames": _action_window_frames,
@@ -2475,7 +2479,14 @@ def main():
             "Force <|thought_start|> on turn N if the preceding N-1 turns did not "
             "start thinking; thinking or a session reset restarts the count. "
             "1 forces every turn; <= 0 disables forced thinking "
-            "(default: FORCE_THINKING_STEPS, otherwise 120 in reasoning mode)"
+            "(default: FORCE_THINKING_STEPS, otherwise 40 in reasoning mode)"
+        ),
+    )
+    parser.add_argument(
+        "--force-thinking-first-step", action=argparse.BooleanOptionalAction, default=None,
+        help=(
+            "Force <|thought_start|> on turn 1 of each session (episode_turns == 0) "
+            "(default: FORCE_THINKING_FIRST_STEP, otherwise enabled in reasoning mode)"
         ),
     )
     parser.add_argument(
@@ -2501,6 +2512,7 @@ def main():
     if not args.reasoning:
         for flag, value in (("--reasoning-history-rounds", args.reasoning_history_rounds),
                             ("--force-thinking-steps", args.force_thinking_steps),
+                            ("--force-thinking-first-step", args.force_thinking_first_step),
                             ("--reasoning-temperature", args.reasoning_temperature),
                             ("--reasoning-top-p", args.reasoning_top_p)):
             if value is not None:
@@ -2528,13 +2540,15 @@ def main():
         args.reasoning_history_rounds = config.get_int("REASONING_HISTORY_ROUNDS")
     if args.force_thinking_steps is None:
         args.force_thinking_steps = config.get_int("FORCE_THINKING_STEPS") if args.reasoning else -1
+    if args.force_thinking_first_step is None:
+        args.force_thinking_first_step = config.get_bool("FORCE_THINKING_FIRST_STEP") if args.reasoning else False
     if args.action_window_frames < 1:
         parser.error("--action-window-frames must be >= 1")
     if args.reasoning_history_rounds < 0:
         parser.error("--reasoning-history-rounds must be >= 0")
 
     global _idle_secs, _kv_window, _stateless
-    global _force_thinking_steps, _reasoning, _reasoning_history_rounds
+    global _force_thinking_steps, _force_thinking_first_step, _reasoning, _reasoning_history_rounds
     global _action_window_frames
     _idle_secs         = args.idle_reset_secs
     _kv_window         = args.kv_window
@@ -2542,6 +2556,7 @@ def main():
     _reasoning         = args.reasoning
     _reasoning_history_rounds = args.reasoning_history_rounds
     _force_thinking_steps = args.force_thinking_steps
+    _force_thinking_first_step = args.force_thinking_first_step
     _action_window_frames = args.action_window_frames
 
     _install_log_handlers(args.log_file)
@@ -2577,6 +2592,7 @@ def main():
         "reasoning_refresh_every": refresh_every,
         "action_window_frames": _action_window_frames,
         "force_thinking_steps": _force_thinking_steps,
+        "force_thinking_first_step": _force_thinking_first_step,
         "run_note":        args.run_note,
         "git_commit":      _git_commit(),
         "pid":        os.getpid(),

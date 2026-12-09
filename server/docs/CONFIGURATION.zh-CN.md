@@ -151,8 +151,14 @@ MODEL_PATH=/path/to/local/model MAX_LEN=131072 bash start.sh --port 8000
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">int</td>
-      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">120</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">40</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">推理模式下，若前 N-1 轮均未思考，则在第 N 轮强制思考。对应 --force-thinking-steps 的默认值；与 ACTION_<wbr>WINDOW_<wbr>FRAMES 相等时，动作窗口按锯齿式增长并重置，无需滑动。小于等于 0 时禁用。</td>
+    </tr>
+    <tr>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>FIRST_<wbr>STEP</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">bool</td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">1</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">推理模式下，在每个会话的第 1 帧（episode_<wbr>turns == 0）强制思考。对应 --force-thinking-first-step 的默认值。</td>
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">ASYNC_<wbr>CONTEXT_<wbr>COMPACT</code></td>
@@ -200,7 +206,7 @@ MODEL_PATH=/path/to/local/model MAX_LEN=131072 bash start.sh --port 8000
 
 ## C. 采样
 
-分别设置目标模型生成思考和动作时的温度与 top-p，可以尝试自行调节以在具体游戏中获得更好的效果；草稿提议温度见 [MTP](#mtp) 章节。
+分别设置目标模型生成思考和动作时的温度与 top-p；草稿提议温度见 [MTP](#mtp) 章节。
 
 ### 常用参数
 
@@ -776,8 +782,13 @@ bash start.sh --port 8002 --idle-reset-secs 3600
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--force-thinking-steps N</code></td>
-      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS (120)</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>STEPS (40)</code></td>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">前 N-1 轮均未思考时，在第 N 轮强制思考。思考或会话重置后重新计数；1 表示每轮强制思考，&lt;= 0 表示禁用。仅用于思考模式。</td>
+    </tr>
+    <tr>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--force-thinking-first-step /<wbr> --no-force-thinking-first-step</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">FORCE_<wbr>THINKING_<wbr>FIRST_<wbr>STEP (on)</code></td>
+      <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;">在每个会话的第 1 帧（episode_<wbr>turns == 0）强制思考。仅用于思考模式。</td>
     </tr>
     <tr>
       <td valign="top" style="vertical-align: top; overflow-wrap: anywhere;"><code style="white-space: normal; overflow-wrap: anywhere;">--host</code></td>

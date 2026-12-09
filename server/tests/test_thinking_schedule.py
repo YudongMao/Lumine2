@@ -10,7 +10,7 @@ class ThinkingScheduleTests(unittest.TestCase):
         self.state = SimpleNamespace(steps_since_thinking=0, history=[])
         self.ns = load_server()
         self.ns.update(_state=self.state, _force_thinking_steps=135,
-                       _reasoning=True)
+                       _force_thinking_first_step=False, _reasoning=True)
 
     def turn(self, voluntary=False):
         forced = self.ns["_should_force_thinking"]()
@@ -57,6 +57,22 @@ class ThinkingScheduleTests(unittest.TestCase):
         self.ns["_advance_context_window"]()
         self.assertEqual(len(self.state.history), 268)
         self.assertEqual([i for i in range(1, 136) if self.turn()], [135])
+
+
+    def test_first_step_forced_then_repeats_every_40(self):
+        self.state = self.ns["SessionState"]()
+        self.ns.update(_state=self.state, _force_thinking_steps=40,
+                       _force_thinking_first_step=True, _reasoning=True)
+        forced_turns = []
+        for i in range(1, 122):
+            forced = self.ns["_should_force_thinking"]()
+            self.ns["_record_thinking_result"](forced)
+            self.state.episode_turns += 1
+            if forced:
+                forced_turns.append(i)
+        self.assertEqual(forced_turns, [1, 41, 81, 121])
+        self.state.reset()
+        self.assertTrue(self.ns["_should_force_thinking"]())
 
 
 if __name__ == "__main__":

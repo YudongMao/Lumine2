@@ -1,0 +1,104 @@
+name: lumine2
+
+x-common: &common
+  image: ${L2_IMAGE:-lumine2-sash-sm90:v1}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    target: runtime
+    args:
+      CUDA_IMAGE: ${L2_CUDA_IMAGE:-nvidia/cuda:13.0.0-devel-ubuntu24.04}
+      UBUNTU_MIRROR: ${L2_UBUNTU_MIRROR:-https://archive.ubuntu.com/ubuntu}
+      PIP_INDEX_URL: ${L2_PIP_INDEX:-https://pypi.org/simple}
+      PYTHON_MIRROR: ${L2_PYTHON_MIRROR:-https://github.com/astral-sh/python-build-standalone/releases/download}
+      GITHUB_BASE: ${L2_GITHUB_BASE:-https://github.com}
+      USE_CN_CONSTRAINTS: ${L2_USE_CN_CONSTRAINTS:-0}
+      MAX_JOBS: ${L2_MAX_JOBS:-2}
+      NVCC_THREADS: ${L2_NVCC_THREADS:-1}
+  init: true
+  working_dir: /workspace
+  user: "${L2_UID:-1000}:${L2_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  ulimits:
+    core: 0
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "2"}
+  restart: "no"
+
+services:
+  checkpoint:
+    <<: *common
+    profiles: [setup]
+    cpus: 1
+    mem_limit: 1g
+    memswap_limit: 1g
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      HF_ENDPOINT: ${L2_HF_ENDPOINT:-https://huggingface.co}
+    volumes:
+      - ..:/workspace:ro
+      - ../models:/models
+    entrypoint: ["/opt/venv/bin/python", "-u", "/workspace/deploy/checkpoint.py"]
+
+  server:
+    <<: *common
+    cpus: 6
+    mem_limit: 32g
+    memswap_limit: 32g
+    shm_size: 8g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    tmpfs:
+      - /tmp:size=512m,mode=1777,exec
+    environment:
+      HOME: /runtime/home
+      USER: lumine2
+      LOGNAME: lumine2
+      VENV_DIR: /opt/venv
+      MODEL_PATH: /models
+      PYTHONPATH: /workspace/server
+      PYTHONDONTWRITEBYTECODE: "1"
+      TP_SIZE: "1"
+      KV_CACHE_DTYPE: ${L2_KV_DTYPE:-fp8}
+      MAX_LEN: ${L2_MAX_LEN:-131072}
+      SERVER_HOST: 0.0.0.0
+      PORT: "18100"
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "4"
+      XDG_CACHE_HOME: /runtime/cache/xdg
+      HF_HOME: /runtime/cache/huggingface
+      TORCH_EXTENSIONS_DIR: /runtime/cache/torch-extensions
+      TRITON_CACHE_DIR: /runtime/cache/triton
+      CUDA_CACHE_PATH: /runtime/cache/cuda
+      TORCHINDUCTOR_CACHE_DIR: /runtime/cache/inductor
+      TMPDIR: /runtime/cache/tmp
+    volumes:
+      - ..:/workspace:ro
+      - ../models:/models:ro
+      - ../.runtime:/runtime
+    ports:
+      - "127.0.0.1:18100:18100"
+    entrypoint: ["/opt/venv/bin/python", "-u", "/workspace/deploy/guard.py"]
+    command: [serve]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/usr/bin/python3",
+          "-c",
+          "import json,urllib.request; h=json.load(urllib.request.urlopen('http://127.0.0.1:18100/health',timeout=4)); assert h['engine']=='sash' and h['status']=='ok' and h['reasoning'] is True and h['force_thinking_steps']==40 and h['force_thinking_first_step'] is True",
+        ]
+      interval: 20s
+      timeout: 6s
+      start_period: 10m

@@ -172,7 +172,8 @@ class StartupArgumentsTests(unittest.TestCase):
         self.assertIs(startup["reasoning"], True)
         self.assertEqual(startup["reasoning_history_rounds"], 15)
         self.assertEqual(startup["action_window_frames"], 120)
-        self.assertEqual(startup["force_thinking_steps"], 120)
+        self.assertEqual(startup["force_thinking_steps"], 40)
+        self.assertIs(startup["force_thinking_first_step"], True)
         self.assertIs(self.run_main(["--reasoning"])["reasoning"], True)
 
     def test_no_reasoning_keeps_135_frames_by_default(self):
@@ -180,6 +181,7 @@ class StartupArgumentsTests(unittest.TestCase):
         self.assertIs(startup["reasoning"], False)
         self.assertEqual(startup["action_window_frames"], 135)
         self.assertEqual(startup["force_thinking_steps"], -1)
+        self.assertIs(startup["force_thinking_first_step"], False)
         self.assertEqual(self.run_main(["--no-reasoning", "--action-window-frames", "9"])
                          ["action_window_frames"], 9)
         self.assertEqual(self.run_main(["--no-reasoning"], {"ACTION_WINDOW_FRAMES": "60"})

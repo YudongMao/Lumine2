@@ -258,3 +258,9 @@ execution_data/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Container runtime cache and temporary local build wheels
+.runtime/
+deploy/wheelhouse/*
+!deploy/wheelhouse/.keep
+
