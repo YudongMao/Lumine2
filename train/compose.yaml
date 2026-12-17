@@ -1,0 +1,75 @@
+name: lumine2-train
+
+x-common: &common
+  image: ${L2_TRAIN_IMAGE:-lumine2-train-sm90:v1}
+  build:
+    context: ..
+    dockerfile: train/Dockerfile
+    args:
+      BASE_IMAGE: ${L2_IMAGE:-lumine2-sash-sm90:v1}
+      PIP_INDEX_URL: ${L2_PIP_INDEX:-https://pypi.org/simple}
+      MS_SWIFT_VERSION: ${L2_MS_SWIFT_VERSION:-4.6.2}
+  init: true
+  working_dir: /workspace
+  user: "${L2_UID:-1000}:${L2_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  ulimits:
+    core: 0
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "2"}
+  restart: "no"
+  tmpfs:
+    - /tmp:size=1g,mode=1777,exec
+  environment: &env
+    HOME: /runtime/train/home
+    USER: lumine2
+    LOGNAME: lumine2
+    VENV_DIR: /opt/venv
+    MODEL_PATH: /models
+    PYTHONPATH: /workspace/server:/workspace/client:/workspace/train
+    PYTHONDONTWRITEBYTECODE: "1"
+    HF_HUB_OFFLINE: "1"
+    MODELSCOPE_CACHE: /runtime/train/cache/modelscope
+    HF_HOME: /runtime/train/cache/huggingface
+    XDG_CACHE_HOME: /runtime/train/cache/xdg
+    TORCH_EXTENSIONS_DIR: /runtime/train/cache/torch-extensions
+    TRITON_CACHE_DIR: /runtime/train/cache/triton
+    CUDA_CACHE_PATH: /runtime/train/cache/cuda
+    TORCHINDUCTOR_CACHE_DIR: /runtime/train/cache/inductor
+    TMPDIR: /runtime/train/cache/tmp
+    IMAGE_MAX_TOKEN_NUM: "2048"
+    OMP_NUM_THREADS: "4"
+    PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+    SWANLAB_MODE: disabled
+    WANDB_DISABLED: "true"
+  volumes:
+    - ..:/workspace:ro
+    - ../models:/models:ro
+    - ../.runtime/train:/runtime/train
+
+services:
+  cpu:
+    <<: *common
+    profiles: [tools]
+    cpus: 4
+    mem_limit: 32g
+    memswap_limit: 32g
+    entrypoint: ["/opt/venv/bin/python", "-u"]
+
+  trainer:
+    <<: *common
+    cpus: 6
+    mem_limit: 32g
+    memswap_limit: 32g
+    shm_size: 8g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    entrypoint: ["/opt/venv/bin/python", "-u", "/workspace/train/guard.py"]
